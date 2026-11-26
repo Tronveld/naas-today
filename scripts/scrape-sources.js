@@ -16,6 +16,7 @@ const fs   = require('fs');
 const path = require('path');
 const {
   loadEnv, stripHtml, KIDS_RE, createClient, exitCode, sourceForUrl, setOutput, printSummary, fetchWithRetry,
+  isSeasonListing,
 } = require('./lib');
 
 loadEnv();
@@ -601,6 +602,14 @@ async function main() {
     totalFound += result.events.length;
 
     for (const evt of result.events) {
+      // isDuplicate checks run pages against stored showings; this catches
+      // showings found in the same scrape, which are not stored yet.
+      if (isSeasonListing(evt, result.events)) {
+        totalSkipped++;
+        log.push({ status: 'SKIP ', date: evt.date, title: evt.title, note: 'season page, showings listed separately' });
+        continue;
+      }
+
       let dupe = false;
       try { dupe = await sb.isDuplicate(evt); }
       catch (err) {

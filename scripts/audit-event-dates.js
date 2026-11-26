@@ -23,7 +23,7 @@
  *   node scripts/audit-event-dates.js
  */
 
-const { loadEnv, createClient, isSameEvent } = require('./lib');
+const { loadEnv, createClient, isSameEvent, isSeasonListing } = require('./lib');
 const { validDate, validTime } = require('../netlify/functions/lib/validate.js');
 
 loadEnv();
@@ -90,8 +90,11 @@ function reportDuplicates(rows) {
       if (isSameEvent(rows[i], rows[j])) pairs.push([rows[i], rows[j]]);
     }
   }
+  for (const r of rows) {
+    if (isSeasonListing(r, rows)) pairs.push([r]);
+  }
   const mark = pairs.length === 0 ? 'ok  ' : 'FAIL';
-  console.log(`[${mark}] same event stored twice: ${pairs.length}`);
+  console.log(`[${mark}] same event stored twice (or a season page over its showings): ${pairs.length}`);
   for (const pair of pairs) {
     console.log(`         ${pair[0].date}`);
     for (const r of pair) {

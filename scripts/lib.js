@@ -157,6 +157,28 @@ function isSameEvent(a, b) {
   return timeA != null && venueA != null && venueA === venueB;
 }
 
+// ── Season listing check ──────────────────────────────────────────────────────
+// A multi-day row is a season listing, not an event, when the same site already
+// lists a single showing of the same show on its first day. Moat Theatre added
+// "Jack & The Beanstalk - Friday 27th November 2026 - Saturday 12th December 2026"
+// beside a page per performance; stored, it showed the panto on every day of the
+// run, including days with no performance. "Same show" is the title up to its
+// first separator, so "Naas Food Festival 2026" does not swallow its own events.
+function showName(title) {
+  return normaliseTitle(title).split('-')[0].trim();
+}
+
+function isSeasonListing(evt, rows) {
+  if (!evt.end_date || evt.end_date <= evt.date) return false;
+  const name = showName(evt.title), site = host(evt.url);
+  if (!name || !site) return false;
+  // A showing on the first day is required: without one the long row may be the
+  // only listing of opening night (Panto Club's Cinderella, 22–23 Jan 2027).
+  return rows.some(r =>
+    !r.end_date && r.date === evt.date
+    && host(r.url) === site && showName(r.title) === name);
+}
+
 // ── Supabase client factory ───────────────────────────────────────────────────
 // Returns { get, post, isDuplicate, cacheInserted }.
 // isDuplicate caches per-date DB queries for the lifetime of the client instance.
@@ -192,10 +214,10 @@ function createClient(url, key) {
     if (dateCache.has(evt.date)) {
       rows = dateCache.get(evt.date);
     } else {
-      rows = await get(`/events?date=eq.${encodeURIComponent(evt.date)}&select=title,date,time,location,url`);
+      rows = await get(`/events?date=eq.${encodeURIComponent(evt.date)}&select=title,date,end_date,time,location,url`);
       dateCache.set(evt.date, rows);
     }
-    return rows.some(r => isSameEvent(evt, r));
+    return rows.some(r => isSameEvent(evt, r) || isSeasonListing(evt, [r]));
   }
 
   function cacheInserted(evt) {
@@ -298,6 +320,6 @@ async function fetchWithRetry(url, headers, attempts = 3, delayMs = 5000) {
 }
 
 module.exports = {
-  loadEnv, HTML_ENT, stripHtml, KIDS_RE, normaliseTitle, isSameEvent, createClient, exitCode, sourceForUrl,
+  loadEnv, HTML_ENT, stripHtml, KIDS_RE, normaliseTitle, isSameEvent, isSeasonListing, createClient, exitCode, sourceForUrl,
   setOutput, printSummary, fetchWithRetry,
 };
