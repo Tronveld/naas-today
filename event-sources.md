@@ -95,12 +95,6 @@ are the nearest replacement for what Eventbrite used to reach.
 
 https://intokildare.ie/events/
 
-### What's Going On in Kildare
-
-Publishes JSON-LD `Event` objects on its homepage, so it needs no adapter at all.
-
-https://www.whatsgoingon.ie/
-
 ## Venue pages — HTML adapters
 
 Surveyed and added 2026-09-25. Each was previously entered by hand or not at all.
@@ -123,6 +117,19 @@ is the most fragile source here. No times are published. The Friday and Saturday
 bar music is mentioned only as prose with no acts named, so it is not listed.
 
 https://www.lawlors.ie/live-music-events.html
+
+## Paused sources
+
+### What's Going On in Kildare — paused 2026-12-07
+
+`https://www.whatsgoingon.ie/` — **add back under Listing pages once the site returns.**
+
+The site itself went down: last good fetch 2026-12-01, then every run from 2026-12-03
+failed. HTTPS is refused with a TLS "unrecognized name" alert and plain HTTP answers
+503, from a home connection too. That is a hosting fault, not a block on scrapers.
+
+It publishes JSON-LD `Event` objects on its homepage, so it needs no adapter. It was
+yielding at most one Naas event per run by the end of November.
 
 ## Removed sources
 
