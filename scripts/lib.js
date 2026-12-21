@@ -319,7 +319,20 @@ async function fetchWithRetry(url, headers, attempts = 3, delayMs = 5000) {
   }
 }
 
+// The same patience for a page that loads but lists nothing. whatsontonight.ie
+// did this on 2026-12-14 and 2026-12-17 and listed events again by the next good
+// run, so one empty answer does not prove a redesign. Three in a row still
+// return the warning, and the run still goes red. Errors are passed straight on:
+// fetchWithRetry has already retried those.
+async function retryWhileEmpty(extract, attempts = 3, delayMs = 5000) {
+  for (let i = 1; ; i++) {
+    const result = await extract();
+    if (!result.warning || i >= attempts) return result;
+    await new Promise(r => setTimeout(r, i * delayMs));
+  }
+}
+
 module.exports = {
   loadEnv, HTML_ENT, stripHtml, KIDS_RE, normaliseTitle, isSameEvent, isSeasonListing, createClient, exitCode, sourceForUrl,
-  setOutput, printSummary, fetchWithRetry,
+  setOutput, printSummary, fetchWithRetry, retryWhileEmpty,
 };
