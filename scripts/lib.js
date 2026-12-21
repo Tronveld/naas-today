@@ -117,8 +117,10 @@ function sameWord(x, y) {
 }
 
 function sharedWords(a, b) {
-  const wordsB = titleWords(b);
-  return titleWords(a).filter(w => wordsB.some(v => sameWord(w, v))).length;
+  const wordsA = titleWords(a), wordsB = titleWords(b);
+  const found = (from, to) => from.filter(w => to.some(v => sameWord(w, v))).length;
+  // The lower count, so "Workshop … Workshops" against "Workshop" is one word.
+  return Math.min(found(wordsA, wordsB), found(wordsB, wordsA));
 }
 
 // "The Moat Theatre, Abbey Rd" and "Moat Theatre" are one venue: compare the
@@ -155,7 +157,9 @@ function isSameEvent(a, b) {
   // A festival's events across town share one url, so a known venue must agree.
   const venueA = venueKey(a.location), venueB = venueKey(b.location);
   if (a.url && a.url === b.url) return venueA == null || venueB == null || venueA === venueB;
-  return timeA != null && venueA != null && venueA === venueB;
+  // Both times must be known: a venue hosts several events a day, and an untimed
+  // masterclass is not the evening concert by the same musician.
+  return timeA != null && timeB != null && venueA != null && venueA === venueB;
 }
 
 // ── Season listing check ──────────────────────────────────────────────────────

@@ -105,6 +105,23 @@ describe('isSameEvent', () => {
     ));
   });
 
+  // Found 2026-12-21 in the stored rows: only the first event's time was
+  // checked, so the answer changed when the two were swapped, and a scraped
+  // concert with a time could be dropped as a duplicate of an untimed event.
+  test('an unknown start time is not a matching one, in either order', () => {
+    const masterclass = ev({ title: 'FIDDLE MASTERCLASS with MARTIN HAYES', location: 'Moat Theatre, Naas' });
+    const concert = ev({ title: 'Féile Liam O’Flynn 2026 - MARTIN HAYES', time: '19:30:00', location: 'Moat Theatre, Naas' });
+    assert.ok(!isSameEvent(masterclass, concert));
+    assert.ok(!isSameEvent(concert, masterclass));
+  });
+
+  test('two forms of one word in a title count as one shared word, in either order', () => {
+    const a = ev({ title: 'Pottery Workshop and Craft Workshops', time: '10:30', location: 'Naas Library' });
+    const b = ev({ title: 'Cyber Safety Workshop', time: '10:30', location: 'Naas Library' });
+    assert.ok(!isSameEvent(a, b));
+    assert.ok(!isSameEvent(b, a));
+  });
+
   test('never matches across dates', () => {
     assert.ok(!isSameEvent(
       ev({ title: 'Story Time' }),
