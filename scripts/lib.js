@@ -7,6 +7,7 @@
 
 const fs   = require('fs');
 const path = require('path');
+const { readAll } = require('../netlify/functions/lib/read-all.js');
 
 // ── Load .env ─────────────────────────────────────────────────────────────────
 function loadEnv() {
@@ -180,7 +181,7 @@ function isSeasonListing(evt, rows) {
 }
 
 // ── Supabase client factory ───────────────────────────────────────────────────
-// Returns { get, post, isDuplicate, cacheInserted }.
+// Returns { get, getAll, post, isDuplicate, cacheInserted }.
 // isDuplicate caches per-date DB queries for the lifetime of the client instance.
 // Call cacheInserted after each successful insert so subsequent isDuplicate calls
 // within the same run detect just-inserted events as duplicates.
@@ -194,6 +195,9 @@ function createClient(url, key) {
     if (!res.ok) throw new Error(`Supabase GET ${res.status}: ${await res.text()}`);
     return res.json();
   }
+
+  // Every row, past the 1000 per request. `p` must order by a unique column last.
+  const getAll = p => readAll(offset => get(`${p}&offset=${offset}`));
 
   async function post(p, body) {
     const res = await fetch(`${url}/rest/v1${p}`, {
@@ -225,7 +229,7 @@ function createClient(url, key) {
     if (rows) rows.push(evt);
   }
 
-  return { get, post, isDuplicate, cacheInserted };
+  return { get, getAll, post, isDuplicate, cacheInserted };
 }
 
 // ── Run summary ───────────────────────────────────────────────────────────────

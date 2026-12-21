@@ -23,6 +23,7 @@ Logic used by more than one caller lives in exactly one module, and every caller
 | `netlify/functions/lib/events-query.js` | `approvedEventsQuery`, `dublinToday` |
 | `netlify/functions/lib/recurrence.js` | Series date generation (UTC string arithmetic) |
 | `netlify/functions/lib/rate-limit.js` | Per-IP limiter, `clientIp` |
+| `netlify/functions/lib/read-all.js` | `readAll`: paging past Supabase's 1000-row cap |
 | `src/scripts/date.js` | Date formatting, the day's phrasing, `isOnDay` |
 | `src/scripts/modal-form.js`, `draft.js` | Modals, submit form, draft persistence |
 | `src/scripts/flags.js` | Constants that govern both markup and behaviour |

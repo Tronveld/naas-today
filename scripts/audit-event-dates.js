@@ -32,7 +32,6 @@ const SUPABASE_URL = process.env.SUPABASE_URL;
 const SECRET_KEY   = process.env.SUPABASE_SECRET_KEY;
 
 const COLUMNS = 'id,title,date,end_date,time,time_end,is_all_day,status,location,url,source';
-const PAGE_LIMIT = 1000; // PostgREST default cap
 
 // Each check: a label, and a predicate that returns true when the row is BAD.
 const CHECKS = [
@@ -111,12 +110,9 @@ async function main() {
   }
 
   const db = createClient(SUPABASE_URL, SECRET_KEY);
-  const rows = await db.get(`/events?select=${COLUMNS}&order=date&limit=${PAGE_LIMIT}`);
+  const rows = await db.getAll(`/events?select=${COLUMNS}&order=date,id`);
 
   console.log(`Audited ${rows.length} event row(s) against the current validators.\n`);
-  if (rows.length === PAGE_LIMIT) {
-    console.log(`WARNING: hit the ${PAGE_LIMIT}-row page cap — results may be incomplete.\n`);
-  }
 
   const offenders = report(rows) + reportDuplicates(rows);
 
