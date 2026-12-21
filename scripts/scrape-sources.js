@@ -16,7 +16,7 @@ const fs   = require('fs');
 const path = require('path');
 const {
   loadEnv, stripHtml, KIDS_RE, createClient, exitCode, sourceForUrl, setOutput, printSummary, fetchWithRetry,
-  isSeasonListing,
+  isSeasonListing, retryWhileEmpty,
 } = require('./lib');
 
 loadEnv();
@@ -581,7 +581,7 @@ async function main() {
 
     let result;
     try {
-      result = await extractEvents(url);
+      result = await retryWhileEmpty(() => extractEvents(url));
     } catch (err) {
       console.log('ERROR');
       sourceErrors++;
