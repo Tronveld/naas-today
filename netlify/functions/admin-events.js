@@ -10,6 +10,7 @@ const crypto = require('crypto');
 const { validDate, validTime, json, DATE_RE } = require('./lib/validate');
 const { rateLimiter, clientIp } = require('./lib/rate-limit');
 const { deleteContacts } = require('./lib/contacts');
+const { readAll } = require('./lib/read-all');
 
 // Every request here checks the password, so this is a login endpoint too, and
 // it needs admin-auth's limit — without it, guessing here sidestepped that one.
@@ -69,7 +70,7 @@ async function handleGet(event, supabaseUrl, secretKey) {
   const params  = event.queryStringParameters || {};
   const status  = params.status; // 'pending' | 'approved' | undefined
 
-  let url = `${supabaseUrl}/rest/v1/events?order=date.asc,time.asc&select=id,title,date,end_date,time,time_end,is_all_day,location,description,is_free,is_for_kids,is_music,is_sport,is_market,is_theatre,url,status,created_at,recurring_group_id,source`;
+  let url = `${supabaseUrl}/rest/v1/events?order=date.asc,time.asc,id&select=id,title,date,end_date,time,time_end,is_all_day,location,description,is_free,is_for_kids,is_music,is_sport,is_market,is_theatre,url,status,created_at,recurring_group_id,source`;
   if (status === 'pending' || status === 'approved') {
     url += `&status=eq.${status}`;
   }
@@ -77,11 +78,13 @@ async function handleGet(event, supabaseUrl, secretKey) {
     url += '&recurring_group_id=not.is.null';
   }
 
-  const res = await fetch(url, {
-    headers: { 'apikey': secretKey },
+  const events = await readAll(async offset => {
+    const res = await fetch(`${url}&offset=${offset}`, {
+      headers: { 'apikey': secretKey },
+    });
+    if (!res.ok) throw new Error(`Supabase ${res.status}`);
+    return res.json();
   });
-  if (!res.ok) throw new Error(`Supabase ${res.status}`);
-  const events = await res.json();
 
   // Only pending rows can have a contact (approval deletes it). Read-only:
   // `email` is not in ALLOWED_PATCH_FIELDS.
@@ -381,6 +384,7 @@ exports.handler = async function(event) {
 };
 
 // Exported for tests only — Netlify uses the handler above.
+exports.handleGet           = handleGet;
 exports.validateBulkIds     = validateBulkIds;
 exports.MAX_BULK_IDS        = MAX_BULK_IDS;
 exports.stripBulkImmutable  = stripBulkImmutable;
